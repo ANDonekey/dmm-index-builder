@@ -269,7 +269,8 @@ jobs:
             --notes "由 GitHub Actions 自动构建（源：r18.dev/dumps，数据许可 CC0），勿手工修改。资产：dmm-index.db 为构建后的索引库（约 96 MB）；r18dotdev_dump_${DATE}.sql.gz 为 r18.dev 原始包（约 260 MB，原样转存）。"
           gh release upload "$TAG" dmm-index.db --clobber
           # 同时发布 r18.dev 原始包：保留官方文件名，便于溯源 / 复现构建
-          gh release upload "$TAG" "dump.sql.gz#r18dotdev_dump_${DATE}.sql.gz" --clobber
+          cp dump.sql.gz "r18dotdev_dump_${DATE}.sql.gz"
+          gh release upload "$TAG" "r18dotdev_dump_${DATE}.sql.gz" --clobber
           echo -e "\n### 发布\n- release tag: \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- 索引库: https://github.com/${{ github.repository }}/releases/download/${TAG}/dmm-index.db" \
             >> "$GITHUB_STEP_SUMMARY"
