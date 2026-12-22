@@ -98,11 +98,14 @@ jobs:
             # 指定日期：直接拼官方 S3 路径（已知命名规则 r18dotdev_dump_<date>.sql.gz）
             URL="https://r18dotdev.s3.eu-west-1.wasabisys.com/dumps/r18dotdev_dump_${DATE}.sql.gz"
           else
-            # 跟随 latest：取 307 的 Location 头（curl -L 会把 307 变成 200，测不出来）
-            URL=$(curl -fsSI -H "User-Agent: $UA" "$LATEST_URL" \
-                  | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}' | tail -1)
+            # r18.dev/dumps/latest 已被 Cloudflare Bot Fight 挑战（403），
+            # 改从 S3 列目录取最新：ListObjectsV2 按 Key 升序，取最后一个即最新一期
+            BUCKET="https://r18dotdev.s3.eu-west-1.wasabisys.com"
+            URL=$(curl -fsS --max-time 30 "$BUCKET/?list-type=2&prefix=dumps/r18dotdev_dump_&max-keys=1000" \
+                  | grep -oE '<Key>[^<]+</Key>' | sed 's/<[^>]*>//g' \
+                  | sort | tail -1 | sed "s|^|$BUCKET/|")
             if [ -z "$URL" ]; then
-              echo "::error::无法从 $LATEST_URL 解析出重定向地址"; exit 1
+              echo "::error::无法从 S3 列出最新 dump"; exit 1
             fi
             # 从文件名提取日期
             DATE=$(basename "$URL" | sed -n 's/.*dump_\([0-9-]*\)\.sql\.gz/\1/p')
